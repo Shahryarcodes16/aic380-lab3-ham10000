@@ -1,0 +1,20 @@
+# Raw dataset (download via scripts/download_ham10000.py)
+data/raw/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Jupyter / IDE / OS artifacts
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

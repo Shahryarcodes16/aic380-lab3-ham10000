@@ -1,0 +1,65 @@
+# AIC380 Lab Assignment 3: Automated Multi-Class Skin Lesion & Melanoma Classification (HAM10000)
+
+seed: 42
+
+data:
+  raw_dir: "data/raw"
+  metadata_file: "HAM10000_metadata.csv"
+  image_dirs:
+    - "HAM10000_images_part_1"
+    - "HAM10000_images_part_2"
+  image_size: 224
+  splits:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  num_workers: 4
+  pin_memory: true
+
+augmentation:
+  horizontal_flip_p: 0.5
+  vertical_flip_p: 0.5
+  rotation_degrees: 20
+  color_jitter:
+    brightness: 0.2
+    contrast: 0.2
+    saturation: 0.2
+    hue: 0.05
+
+model:
+  num_classes: 7
+  dropout: 0.3
+  pretrained: true
+  baselines:
+    - "resnet50"
+    - "mobilenet_v2"
+    - "densenet121"
+    - "efficientnet_b0"
+  checkpoint_names:
+    resnet50: "resnet50_best.pt"
+    mobilenet_v2: "mobilenetv2_best.pt"
+    densenet121: "densenet121_best.pt"
+    efficientnet_b0: "efficientnet_b0_best.pt"
+
+training:
+  batch_size: 32
+  max_epochs: 25
+  early_stopping_patience: 5
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  optimizer: "AdamW"
+  scheduler: "ReduceLROnPlateau"
+  scheduler_mode: "max"
+  scheduler_factor: 0.5
+  scheduler_patience: 2
+  monitor_metric: "val_macro_f1"
+
+paths:
+  preprocessors_dir: "saved_models/preprocessors"
+  baselines_dir: "saved_models/baselines"
+  weights_manifest: "saved_models/weights_manifest.json"
+  experiments_dir: "experiments"
+
+evaluation:
+  latency_warmup_runs: 10
+  latency_num_runs: 100
