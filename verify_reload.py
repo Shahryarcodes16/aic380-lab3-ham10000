@@ -80,7 +80,8 @@ def main() -> None:
     for entry in models_meta:
         arch_name = entry["model_name"]
         ckpt_path = resolve_project_path(entry["path"])
-        expected_params_m = float(entry["parameter_count_M"])
+        expected_total_m = float(entry.get("total_params_M", entry.get("parameter_count_M", 0.0)))
+        expected_trainable_m = float(entry.get("trainable_params_M", expected_total_m))
 
         model, ckpt_meta = load_baseline_checkpoint(
             arch_name=arch_name,
@@ -89,8 +90,11 @@ def main() -> None:
             num_classes=num_classes,
             dropout=dropout,
         )
-        _, _, actual_params_m = count_parameters(model)
-        params_match = abs(actual_params_m - expected_params_m) < 1e-3
+        _, _, actual_total_m, actual_trainable_m = count_parameters(model)
+        params_match = (
+            abs(actual_total_m - expected_total_m) < 1e-3
+            and abs(actual_trainable_m - expected_trainable_m) < 1e-3
+        )
 
         t0 = time.perf_counter()
         with torch.inference_mode():
@@ -107,7 +111,7 @@ def main() -> None:
 
         print(
             f"[{status}] {arch_name:<15} | File: {entry['filename']:<23} | "
-            f"Params: {actual_params_m:.3f}M (manifest: {expected_params_m:.3f}M) | "
+            f"Params: {actual_trainable_m:.3f}M/{actual_total_m:.3f}M | "
             f"BestValF1: {entry['best_val_macro_f1']:.4f} @ E{entry['best_val_epoch']:02d} | "
             f"TestBatchAcc: {batch_acc:.3f} ({batch_ms:.1f} ms)"
         )

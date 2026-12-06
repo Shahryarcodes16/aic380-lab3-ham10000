@@ -15,10 +15,21 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import ssl
 import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Dict, List
+
+
+def _build_ssl_context() -> ssl.SSLContext:
+    """Build an SSL context using certifi CA bundle when available."""
+    try:
+        import certifi  # type: ignore
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -109,7 +120,8 @@ def download_via_kagglehub(raw_dir: Path) -> None:
 def _stream_download(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": "AIC380-Lab3-Downloader/1.0"})
-    with urllib.request.urlopen(req) as resp, dest.open("wb") as out:
+    ctx = _build_ssl_context()
+    with urllib.request.urlopen(req, context=ctx) as resp, dest.open("wb") as out:
         total = resp.headers.get("Content-Length")
         total_bytes = int(total) if total and total.isdigit() else 0
         downloaded = 0
@@ -136,7 +148,7 @@ def download_via_dataverse(raw_dir: Path, keep_zips: bool = False) -> None:
     meta_url = f"{DATAVERSE_API}/datasets/:persistentId/?persistentId={DATAVERSE_PID}"
     print(f"Fetching file manifest from Harvard Dataverse ({DATAVERSE_PID})...")
     req = urllib.request.Request(meta_url, headers={"User-Agent": "AIC380-Lab3-Downloader/1.0"})
-    with urllib.request.urlopen(req) as resp:
+    with urllib.request.urlopen(req, context=_build_ssl_context()) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
 
     files: List[Dict] = payload["data"]["latestVersion"]["files"]

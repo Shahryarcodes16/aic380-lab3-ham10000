@@ -3,6 +3,7 @@
 from .models import (
     CHECKPOINT_FILENAMES,
     SUPPORTED_BASELINES,
+    SUPPORTED_FINE_TUNE_MODES,
     build_baseline_model,
     count_parameters,
     get_checkpoint_filename,
@@ -12,6 +13,7 @@ from .models import (
 __all__ = [
     "CHECKPOINT_FILENAMES",
     "SUPPORTED_BASELINES",
+    "SUPPORTED_FINE_TUNE_MODES",
     "build_baseline_model",
     "count_parameters",
     "get_checkpoint_filename",

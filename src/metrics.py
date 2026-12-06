@@ -227,7 +227,7 @@ def evaluate_all_baselines(
             dropout=dropout,
         )
 
-        _, _, params_m = count_parameters(model)
+        _, _, total_params_m, trainable_params_m = count_parameters(model)
         y_true, y_pred, y_prob = predict_on_loader(model, test_loader, device)
         metrics = compute_multiclass_metrics(y_true, y_pred, y_prob, num_classes)
         latency_ms = benchmark_inference_latency(
@@ -242,9 +242,11 @@ def evaluate_all_baselines(
             {
                 "Model": arch_name,
                 "Checkpoint": ckpt_filename,
+                "Fine-Tune Mode": str(ckpt_meta.get("fine_tune_mode", "full")),
                 "Best Val Epoch": int(ckpt_meta.get("best_epoch", -1)),
                 **metrics,
-                "Parameter Count (M)": round(params_m, 4),
+                "Parameter Count (M)": round(total_params_m, 4),
+                "Trainable Params (M)": round(trainable_params_m, 4),
                 "Inference Latency (ms/sample)": round(latency_ms, 4),
             }
         )

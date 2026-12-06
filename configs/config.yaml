@@ -13,7 +13,7 @@ data:
     train: 0.70
     val: 0.15
     test: 0.15
-  num_workers: 4
+  num_workers: 2
   pin_memory: true
 
 augmentation:
@@ -30,6 +30,7 @@ model:
   num_classes: 7
   dropout: 0.3
   pretrained: true
+  fine_tune_mode: "last_block"
   baselines:
     - "resnet50"
     - "mobilenet_v2"
@@ -43,8 +44,8 @@ model:
 
 training:
   batch_size: 32
-  max_epochs: 25
-  early_stopping_patience: 5
+  max_epochs: 15
+  early_stopping_patience: 4
   lr: 1.0e-4
   weight_decay: 1.0e-4
   optimizer: "AdamW"

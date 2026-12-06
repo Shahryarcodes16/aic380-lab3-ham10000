@@ -184,19 +184,22 @@ def train_single_baseline(
     num_classes = int(model_cfg["num_classes"])
     dropout = float(model_cfg["dropout"])
     pretrained = bool(model_cfg["pretrained"])
+    fine_tune_mode = str(model_cfg.get("fine_tune_mode", "full"))
 
     model = build_baseline_model(
         arch_name=arch_name,
         num_classes=num_classes,
         dropout=dropout,
         pretrained=pretrained,
+        fine_tune_mode=fine_tune_mode,
     ).to(device)
 
-    total_params, _, params_m = count_parameters(model)
+    total_params, trainable_params, total_params_m, trainable_params_m = count_parameters(model)
 
     criterion = nn.CrossEntropyLoss(weight=class_weights_tensor.to(device))
+    trainable_iter = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(
-        model.parameters(),
+        trainable_iter,
         lr=float(train_cfg["lr"]),
         weight_decay=float(train_cfg.get("weight_decay", 1e-4)),
     )
@@ -228,7 +231,8 @@ def train_single_baseline(
 
     print(f"\n{'=' * 72}")
     print(
-        f"Training Baseline: {arch_name} | Params: {params_m:.3f}M | "
+        f"Training Baseline: {arch_name} | Mode: {fine_tune_mode} | "
+        f"Params: {trainable_params_m:.3f}M / {total_params_m:.3f}M | "
         f"Device: {device} | AMP: {use_amp}"
     )
     print(f"{'=' * 72}")
@@ -281,11 +285,14 @@ def train_single_baseline(
                 "model_name": str(arch_name),
                 "num_classes": int(num_classes),
                 "dropout": float(dropout),
+                "fine_tune_mode": str(fine_tune_mode),
                 "best_epoch": int(best_epoch),
                 "best_val_macro_f1": float(best_val_macro_f1),
                 "best_val_loss": float(best_val_loss),
-                "parameter_count": int(total_params),
-                "parameter_count_M": float(params_m),
+                "total_params": int(total_params),
+                "trainable_params": int(trainable_params),
+                "total_params_M": float(total_params_m),
+                "trainable_params_M": float(trainable_params_m),
                 "seed": int(seed),
                 "model_state_dict": model.state_dict(),
             }
@@ -320,7 +327,9 @@ def train_single_baseline(
         "model_name": arch_name,
         "filename": ckpt_filename,
         "path": ckpt_path.relative_to(PROJECT_ROOT).as_posix(),
-        "parameter_count_M": round(params_m, 4),
+        "fine_tune_mode": fine_tune_mode,
+        "total_params_M": round(total_params_m, 4),
+        "trainable_params_M": round(trainable_params_m, 4),
         "file_size_MB": file_size_mb,
         "framework": "PyTorch",
         "best_val_epoch": best_epoch,
@@ -412,7 +421,8 @@ def main() -> None:
     for item in manifest["models"]:
         print(
             f"  - {item['model_name']:<16} | {item['filename']:<24} | "
-            f"{item['parameter_count_M']:>6.3f}M | {item['file_size_MB']:>6.2f} MB | "
+            f"Trainable={item['trainable_params_M']:>5.2f}M / {item['total_params_M']:>5.2f}M | "
+            f"{item['file_size_MB']:>6.2f} MB | "
             f"Best Epoch={item['best_val_epoch']:02d} | Val Macro-F1={item['best_val_macro_f1']:.4f}"
         )
 
