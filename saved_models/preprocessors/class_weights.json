@@ -1,0 +1,51 @@
+{
+  "formula": "N_train / (num_classes * count_c)",
+  "computed_on": "train_split_only",
+  "total_train_images": 6984,
+  "weights": [
+    4.474055,
+    2.951817,
+    1.292376,
+    12.471429,
+    1.353751,
+    0.211022,
+    9.412399
+  ],
+  "by_class": {
+    "akiec": {
+      "label": 0,
+      "train_count": 223,
+      "weight": 4.474055
+    },
+    "bcc": {
+      "label": 1,
+      "train_count": 338,
+      "weight": 2.951817
+    },
+    "bkl": {
+      "label": 2,
+      "train_count": 772,
+      "weight": 1.292376
+    },
+    "df": {
+      "label": 3,
+      "train_count": 80,
+      "weight": 12.471429
+    },
+    "mel": {
+      "label": 4,
+      "train_count": 737,
+      "weight": 1.353751
+    },
+    "nv": {
+      "label": 5,
+      "train_count": 4728,
+      "weight": 0.211022
+    },
+    "vasc": {
+      "label": 6,
+      "train_count": 106,
+      "weight": 9.412399
+    }
+  }
+}

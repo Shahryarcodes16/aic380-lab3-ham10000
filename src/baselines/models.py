@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, Tuple
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torchvision import models
 
 
@@ -49,7 +50,7 @@ _MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
 }
 
 SUPPORTED_BASELINES = tuple(_MODEL_REGISTRY.keys())
-SUPPORTED_FINE_TUNE_MODES = ("full", "last_block")
+SUPPORTED_FINE_TUNE_MODES = ("full", "last_block", "frozen_head")
 
 
 def _extract_in_features(head_module: nn.Module) -> int:
@@ -114,8 +115,62 @@ def build_baseline_model(
         for mod in spec["last_block_getter"](model):
             for param in mod.parameters():
                 param.requires_grad = True
+    elif fine_tune_mode == "frozen_head":
+        for param in model.parameters():
+            param.requires_grad = False
+        for param in get_classifier_head(model, arch_name).parameters():
+            param.requires_grad = True
 
     return model
+
+
+def get_classifier_head(model: nn.Module, model_name: str) -> nn.Module:
+    """Return the trainable 7-class classifier head module for a baseline."""
+    if model_name not in _MODEL_REGISTRY:
+        raise ValueError(
+            f"Unsupported baseline '{model_name}'. Choose from {SUPPORTED_BASELINES}."
+        )
+    head_attr: str = _MODEL_REGISTRY[model_name]["head_attr"]
+    return getattr(model, head_attr)
+
+
+def extract_backbone_features(
+    model: nn.Module,
+    model_name: str,
+    x: torch.Tensor,
+) -> torch.Tensor:
+    """Run the frozen backbone up to the pooled 1D feature vector before the head."""
+    if model_name == "resnet50":
+        x = model.conv1(x)
+        x = model.bn1(x)
+        x = model.relu(x)
+        x = model.maxpool(x)
+        x = model.layer1(x)
+        x = model.layer2(x)
+        x = model.layer3(x)
+        x = model.layer4(x)
+        x = model.avgpool(x)
+        return torch.flatten(x, 1)
+
+    if model_name == "mobilenet_v2":
+        x = model.features(x)
+        x = F.adaptive_avg_pool2d(x, (1, 1))
+        return torch.flatten(x, 1)
+
+    if model_name == "densenet121":
+        x = model.features(x)
+        x = F.relu(x, inplace=True)
+        x = F.adaptive_avg_pool2d(x, (1, 1))
+        return torch.flatten(x, 1)
+
+    if model_name == "efficientnet_b0":
+        x = model.features(x)
+        x = model.avgpool(x)
+        return torch.flatten(x, 1)
+
+    raise ValueError(
+        f"Unsupported baseline '{model_name}'. Choose from {SUPPORTED_BASELINES}."
+    )
 
 
 def count_parameters(model: nn.Module) -> Tuple[int, int, float, float]:

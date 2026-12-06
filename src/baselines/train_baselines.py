@@ -9,6 +9,7 @@ and auto-generated saved_models/weights_manifest.json.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -20,7 +21,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 from sklearn.metrics import f1_score
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, TensorDataset
 from tqdm import tqdm
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -31,10 +32,14 @@ from src.baselines.models import (  # noqa: E402
     SUPPORTED_BASELINES,
     build_baseline_model,
     count_parameters,
+    extract_backbone_features,
     get_checkpoint_filename,
+    get_classifier_head,
 )
 from src.data_pipeline import (  # noqa: E402
+    HAM10000Dataset,
     build_dataloaders,
+    get_transforms,
     load_config,
     load_json,
     resolve_project_path,
@@ -167,10 +172,70 @@ def plot_combined_learning_curves(
     plt.close(fig)
 
 
+@torch.inference_mode()
+def _extract_cached_feature_loaders(
+    model: nn.Module,
+    arch_name: str,
+    cfg: Dict[str, Any],
+    preprocessors: Dict[str, Any],
+    device: torch.device,
+) -> Dict[str, DataLoader]:
+    """Run one frozen backbone pass over Train/Val to cache 1D features in RAM."""
+    model.eval()
+    splits = preprocessors["split_indices"]["splits"]
+    norm_stats = preprocessors["norm_stats"]
+    eval_tf = get_transforms(norm_stats, cfg, is_train=False)
+
+    bs = int(cfg["training"]["batch_size"])
+    nw = int(cfg["data"]["num_workers"])
+    pin_mem = bool(cfg["data"].get("pin_memory", True)) and torch.cuda.is_available()
+
+    generator = torch.Generator()
+    generator.manual_seed(int(cfg["seed"]))
+
+    feature_loaders: Dict[str, DataLoader] = {}
+    for split_name in ("train", "val"):
+        ds = HAM10000Dataset(records=splits[split_name], transform=eval_tf)
+        img_loader = DataLoader(
+            ds,
+            batch_size=bs,
+            shuffle=False,
+            num_workers=nw,
+            pin_memory=pin_mem,
+        )
+        feats_list: List[torch.Tensor] = []
+        labels_list: List[torch.Tensor] = []
+        for images, targets in tqdm(
+            img_loader, desc=f"{arch_name} [Extract {split_name}]", leave=False
+        ):
+            images = images.to(device, non_blocking=True)
+            feats = extract_backbone_features(model, arch_name, images)
+            feats_list.append(feats.cpu())
+            labels_list.append(targets)
+
+        all_feats = torch.cat(feats_list, dim=0)
+        all_labels = torch.cat(labels_list, dim=0)
+        tensor_ds = TensorDataset(all_feats, all_labels)
+        is_train = split_name == "train"
+        feature_loaders[split_name] = DataLoader(
+            tensor_ds,
+            batch_size=bs,
+            shuffle=is_train,
+            generator=generator if is_train else None,
+        )
+        print(
+            f"  Cached {split_name} features for {arch_name}: "
+            f"{tuple(all_feats.shape)}"
+        )
+
+    return feature_loaders
+
+
 def train_single_baseline(
     arch_name: str,
     cfg: Dict[str, Any],
     loaders: Dict[str, DataLoader],
+    preprocessors: Dict[str, Any],
     class_weights_tensor: torch.Tensor,
     device: torch.device,
 ) -> Tuple[Dict[str, Any], pd.DataFrame]:
@@ -237,11 +302,24 @@ def train_single_baseline(
     )
     print(f"{'=' * 72}")
 
+    if fine_tune_mode == "frozen_head":
+        active_module = get_classifier_head(model, arch_name)
+        active_loaders = _extract_cached_feature_loaders(
+            model=model,
+            arch_name=arch_name,
+            cfg=cfg,
+            preprocessors=preprocessors,
+            device=device,
+        )
+    else:
+        active_module = model
+        active_loaders = loaders
+
     for epoch in range(1, max_epochs + 1):
         current_lr = float(optimizer.param_groups[0]["lr"])
         train_loss, train_f1 = run_epoch(
-            model,
-            loaders["train"],
+            active_module,
+            active_loaders["train"],
             criterion,
             device,
             optimizer=optimizer,
@@ -250,8 +328,8 @@ def train_single_baseline(
             desc=f"{arch_name} E{epoch:02d} [Train]",
         )
         val_loss, val_f1 = run_epoch(
-            model,
-            loaders["val"],
+            active_module,
+            active_loaders["val"],
             criterion,
             device,
             optimizer=None,
@@ -296,7 +374,9 @@ def train_single_baseline(
                 "seed": int(seed),
                 "model_state_dict": model.state_dict(),
             }
-            torch.save(payload, ckpt_path)
+            tmp_ckpt_path = ckpt_path.with_suffix(".pt.tmp")
+            torch.save(payload, tmp_ckpt_path)
+            os.replace(tmp_ckpt_path, ckpt_path)
             marker = " *BEST*"
         else:
             patience_counter += 1
@@ -395,7 +475,8 @@ def main() -> None:
     class_weights_tensor = torch.tensor(weights_list, dtype=torch.float32)
 
     target_models = args.models if args.models else list(cfg["model"]["baselines"])
-    manifest_entries: List[Dict[str, Any]] = []
+    manifest_path = resolve_project_path(cfg["paths"]["weights_manifest"])
+    manifest: Dict[str, Any] = {"framework": "PyTorch", "num_models": 0, "models": []}
     histories: Dict[str, pd.DataFrame] = {}
 
     for arch_name in target_models:
@@ -403,14 +484,12 @@ def main() -> None:
             arch_name=arch_name,
             cfg=cfg,
             loaders=loaders,
+            preprocessors=preprocessors,
             class_weights_tensor=class_weights_tensor,
             device=device,
         )
-        manifest_entries.append(entry)
+        manifest = update_weights_manifest(manifest_path, [entry])
         histories[arch_name] = hist_df
-
-    manifest_path = resolve_project_path(cfg["paths"]["weights_manifest"])
-    manifest = update_weights_manifest(manifest_path, manifest_entries)
 
     experiments_dir = resolve_project_path(cfg["paths"]["experiments_dir"])
     plot_combined_learning_curves(

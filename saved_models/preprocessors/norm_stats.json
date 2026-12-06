@@ -1,0 +1,15 @@
+{
+  "mean": [
+    0.764645,
+    0.546196,
+    0.570524
+  ],
+  "std": [
+    0.140451,
+    0.152322,
+    0.169423
+  ],
+  "image_size": 128,
+  "num_train_images": 6984,
+  "computed_on": "train_split_only"
+}

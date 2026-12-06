@@ -1,0 +1,5 @@
+Model,Checkpoint,Fine-Tune Mode,Best Val Epoch,Accuracy,Macro Precision,Weighted Precision,Macro Recall,Weighted Recall,Macro-F1,OvR ROC-AUC,OvR PR-AUC,Parameter Count (M),Trainable Params (M),Inference Latency (ms/sample)
+mobilenet_v2,mobilenetv2_best.pt,frozen_head,10,0.670206,0.455284,0.738639,0.55877,0.670206,0.492488,0.883003,0.488608,2.2328,0.009,135.731
+efficientnet_b0,efficientnet_b0_best.pt,frozen_head,21,0.628401,0.375886,0.720158,0.484906,0.628401,0.409129,0.864532,0.3929,4.0165,0.009,197.669
+densenet121,densenet121_best.pt,frozen_head,5,0.641009,0.434111,0.727851,0.50378,0.641009,0.452866,0.866559,0.462158,6.961,0.0072,498.8998
+resnet50,resnet50_best.pt,frozen_head,22,0.651626,0.432504,0.728169,0.520775,0.651626,0.46202,0.888744,0.487082,23.5224,0.0143,369.698

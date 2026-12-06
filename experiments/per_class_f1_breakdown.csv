@@ -1,0 +1,29 @@
+Model,Class,Full Name,Precision,Recall,F1-Score,Support
+mobilenet_v2,akiec,Actinic keratoses and intraepithelial carcinoma,0.321429,0.5,0.391304,36
+mobilenet_v2,bcc,Basal cell carcinoma,0.4,0.619718,0.486188,71
+mobilenet_v2,bkl,Benign keratosis-like lesions,0.518919,0.518919,0.518919,185
+mobilenet_v2,df,Dermatofibroma,0.166667,0.272727,0.206897,22
+mobilenet_v2,mel,Melanoma,0.354167,0.545455,0.429474,187
+mobilenet_v2,nv,Melanocytic nevi,0.912989,0.740286,0.817617,978
+mobilenet_v2,vasc,Vascular lesions,0.512821,0.714286,0.597015,28
+efficientnet_b0,akiec,Actinic keratoses and intraepithelial carcinoma,0.213333,0.444444,0.288288,36
+efficientnet_b0,bcc,Basal cell carcinoma,0.276119,0.521127,0.360976,71
+efficientnet_b0,bkl,Benign keratosis-like lesions,0.427928,0.513514,0.46683,185
+efficientnet_b0,df,Dermatofibroma,0.2,0.272727,0.230769,22
+efficientnet_b0,mel,Melanoma,0.344828,0.427807,0.381862,187
+efficientnet_b0,nv,Melanocytic nevi,0.923382,0.714724,0.805764,978
+efficientnet_b0,vasc,Vascular lesions,0.245614,0.5,0.329412,28
+densenet121,akiec,Actinic keratoses and intraepithelial carcinoma,0.238095,0.416667,0.30303,36
+densenet121,bcc,Basal cell carcinoma,0.328244,0.605634,0.425743,71
+densenet121,bkl,Benign keratosis-like lesions,0.440678,0.562162,0.494062,185
+densenet121,df,Dermatofibroma,0.176471,0.272727,0.214286,22
+densenet121,mel,Melanoma,0.324427,0.454545,0.378619,187
+densenet121,nv,Melanocytic nevi,0.922164,0.714724,0.8053,978
+densenet121,vasc,Vascular lesions,0.608696,0.5,0.54902,28
+resnet50,akiec,Actinic keratoses and intraepithelial carcinoma,0.257576,0.472222,0.333333,36
+resnet50,bcc,Basal cell carcinoma,0.40566,0.605634,0.485876,71
+resnet50,bkl,Benign keratosis-like lesions,0.514124,0.491892,0.502762,185
+resnet50,df,Dermatofibroma,0.307692,0.363636,0.333333,22
+resnet50,mel,Melanoma,0.315961,0.518717,0.392713,187
+resnet50,nv,Melanocytic nevi,0.909439,0.729039,0.809308,978
+resnet50,vasc,Vascular lesions,0.317073,0.464286,0.376812,28

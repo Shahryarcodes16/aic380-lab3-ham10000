@@ -1,0 +1,54 @@
+{
+  "framework": "PyTorch",
+  "num_models": 4,
+  "models": [
+    {
+      "model_name": "resnet50",
+      "filename": "resnet50_best.pt",
+      "path": "saved_models/baselines/resnet50_best.pt",
+      "fine_tune_mode": "frozen_head",
+      "total_params_M": 23.5224,
+      "trainable_params_M": 0.0143,
+      "file_size_MB": 90.0326,
+      "framework": "PyTorch",
+      "best_val_epoch": 22,
+      "best_val_macro_f1": 0.469293
+    },
+    {
+      "model_name": "mobilenet_v2",
+      "filename": "mobilenetv2_best.pt",
+      "path": "saved_models/baselines/mobilenetv2_best.pt",
+      "fine_tune_mode": "frozen_head",
+      "total_params_M": 2.2328,
+      "trainable_params_M": 0.009,
+      "file_size_MB": 8.7504,
+      "framework": "PyTorch",
+      "best_val_epoch": 10,
+      "best_val_macro_f1": 0.508084
+    },
+    {
+      "model_name": "densenet121",
+      "filename": "densenet121_best.pt",
+      "path": "saved_models/baselines/densenet121_best.pt",
+      "fine_tune_mode": "frozen_head",
+      "total_params_M": 6.961,
+      "trainable_params_M": 0.0072,
+      "file_size_MB": 27.13,
+      "framework": "PyTorch",
+      "best_val_epoch": 5,
+      "best_val_macro_f1": 0.503447
+    },
+    {
+      "model_name": "efficientnet_b0",
+      "filename": "efficientnet_b0_best.pt",
+      "path": "saved_models/baselines/efficientnet_b0_best.pt",
+      "fine_tune_mode": "frozen_head",
+      "total_params_M": 4.0165,
+      "trainable_params_M": 0.009,
+      "file_size_MB": 15.6074,
+      "framework": "PyTorch",
+      "best_val_epoch": 21,
+      "best_val_macro_f1": 0.462384
+    }
+  ]
+}
